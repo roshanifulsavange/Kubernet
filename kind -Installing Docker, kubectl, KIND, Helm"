@@ -1,0 +1,111 @@
+#!/bin/bash
+
+set -e
+
+echo "======================================"
+echo " Installing Docker, kubectl, KIND, Helm"
+echo "======================================"
+
+# Update Ubuntu packages
+echo "Updating Ubuntu..."
+sudo apt-get update -y
+
+# Install dependencies
+echo "Installing dependencies..."
+sudo apt-get install -y ca-certificates curl gnupg apt-transport-https
+
+# --------------------------------------
+# 1. Install Docker
+# --------------------------------------
+
+echo "Installing Docker..."
+
+sudo install -m 0755 -d /etc/apt/keyrings
+
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+-o /etc/apt/keyrings/docker.asc
+
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+echo \
+"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+$(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | \
+sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+sudo apt-get update -y
+
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+sudo systemctl enable --now docker
+
+# Add current user to Docker group
+sudo usermod -aG docker "$USER"
+
+# --------------------------------------
+# 2. Install kubectl
+# --------------------------------------
+
+echo "Installing kubectl..."
+
+sudo install -m 0755 -d /etc/apt/keyrings
+
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.35/deb/Release.key | \
+sudo gpg --dearmor --yes -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+
+sudo chmod 644 /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.35/deb/ /' | \
+sudo tee /etc/apt/sources.list.d/kubernetes.list
+
+sudo apt-get update -y
+
+sudo apt-get install -y kubectl
+
+# --------------------------------------
+# 3. Install KIND
+# --------------------------------------
+
+echo "Installing KIND..."
+
+KIND_VERSION=$(curl -fsSL https://api.github.com/repos/kubernetes-sigs/kind/releases/latest | \
+grep '"tag_name":' | cut -d '"' -f 4)
+
+curl -fsSL -o kind \
+"https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+
+chmod +x kind
+
+sudo mv kind /usr/local/bin/kind
+
+# --------------------------------------
+# 4. Install Helm
+# --------------------------------------
+
+echo "Installing Helm..."
+
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+# --------------------------------------
+# Verification
+# --------------------------------------
+
+echo "======================================"
+echo "Installation completed!"
+echo "======================================"
+
+echo "Docker version:"
+sudo docker --version
+
+echo "kubectl version:"
+kubectl version --client
+
+echo "KIND version:"
+kind version
+
+echo "Helm version:"
+helm version --short
+
+echo "======================================"
+echo "IMPORTANT: Log out and log in again"
+echo "to apply Docker group permissions."
+echo "======================================"
