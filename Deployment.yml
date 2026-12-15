@@ -4,8 +4,7 @@ kind: Deployment
 
 metadata:
   name: web
-  namespace: dev
-  labels:
+ labels:
     app: web
 
 spec:
