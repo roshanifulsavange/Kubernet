@@ -1,0 +1,51 @@
+
+# 1. Headless Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  labels:
+    app: DB
+spec:
+  clusterIP: None
+  selector:
+    app: DB
+  ports:
+    - port: 3306
+      name: mysql
+
+---
+# 3. StatefulSet
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels:
+      app: DB
+  template:
+    metadata:
+      labels:
+        app: DB
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+              name: mysql
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: "root123"
+            - name: MYSQL_DATABASE
+              value: "mydb"
+          volumeMounts:
+            - name: mysql-storage
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: mysql-storage
+          persistentVolumeClaim:
+            claimName: my-pvc
